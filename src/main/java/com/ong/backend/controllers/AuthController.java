@@ -156,11 +156,19 @@ public class AuthController {
             if (!existingUser.isPresent()) {
                 logger.warn("⚠️ Tentativa de login com usuário inexistente: {}", dto.getEmail());
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(createErrorResponse("Credenciais inválidas"));
+                    .body(createErrorResponse("Usuário não cadastrado. Por favor, registre-se antes de fazer login."));
+            }
+            
+            // Verifica se o usuário está ativo
+            Usuario usuario = existingUser.get();
+            if (!usuario.isAtivo()) {
+                logger.warn("⚠️ Tentativa de login com usuário inativo: {}", dto.getEmail());
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(createErrorResponse("Conta desativada. Entre em contato com o administrador."));
             }
 
-            Usuario usuario = existingUser.get();
-
+            // Já temos o usuário da verificação anterior
+            
             // Se for um usuário social sem senha, oferece opção de completar cadastro
             if (usuario.isSocialUser() && !usuario.hasPassword()) {
                 String message = "Este email está cadastrado via " + 
@@ -183,6 +191,23 @@ public class AuthController {
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
             }
 
+            // Verifica se o usuário precisa trocar a senha
+            if (usuario.isRequirePasswordChange()) {
+                logger.warn("⚠️ Usuário precisa trocar a senha: {}", dto.getEmail());
+                Map<String, Object> response = new HashMap<>();
+                response.put("success", false);
+                response.put("error", "É necessário definir uma senha para sua conta.");
+                response.put("needsPasswordSetup", true);
+                response.put("usuario", Map.of(
+                    "id", usuario.getId(),
+                    "nome", usuario.getNome(),
+                    "email", usuario.getEmail(),
+                    "tipoCadastro", usuario.getTipoCadastro()
+                ));
+                
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+            
             // Tenta autenticar
             UsernamePasswordAuthenticationToken authToken =
                 new UsernamePasswordAuthenticationToken(dto.getEmail().trim().toLowerCase(), dto.getSenha());

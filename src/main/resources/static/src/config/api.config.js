@@ -20,7 +20,17 @@ export const API_CONFIG = {
     ENDPOINTS: {
         AUTH: {
             REGISTER: '/auth/register',
-            LOGIN: '/auth/login'
+            LOGIN: '/auth/login',
+            LOGOUT: '/auth/logout',
+            REFRESH_TOKEN: '/auth/refresh-token',
+            VERIFY_TOKEN: '/auth/verify-token'
+        },
+        COMPLETAR_CADASTRO: {
+            DEFINIR_SENHA: '/completar-cadastro/definir-senha'
+        },
+        VINCULAR_CONTA: {
+            VINCULAR: '/vincular-conta',
+            VERIFICAR: '/vincular-conta/verificar'
         },
         USUARIO: {
             BASE: '/usuario',
@@ -45,6 +55,27 @@ export const API_CONFIG = {
             BUSCAR: '/blog/buscar',
             ATUALIZAR: (id) => `/blog/atualizar/${id}`,
             DELETAR: (id) => `/blog/deletar/${id}`
+        },
+        COMENTARIO: {
+            BASE: '/comentario',
+            COMENTAR: '/comentario/comentar',
+            EDITAR: '/comentario/editar',
+            EXCLUIR: (id) => `/comentario/excluir/${id}`,
+            LISTAR: '/comentario/listar',
+            LISTAR_POR_BLOG: (idBlog) => `/comentario/listar/${idBlog}`
+        },
+        VOLUNTARIO: {
+            BASE: '/voluntario',
+            CADASTRAR: '/voluntario/cadastrar',
+            LISTAR: '/voluntario/listar',
+            LISTAR_APROVADOS: '/voluntario/listar/aprovados',
+            APROVAR: (id) => `/voluntario/aprovar/${id}`,
+            NEGAR: (id) => `/voluntario/negar/${id}`
+        },
+        PAGAMENTO: {
+            BASE: '/pagamento',
+            PAGAR: '/pagamento/pagar',
+            LISTAR: '/pagamento/listar'
         },
         DOACAO: {
             BASE: '/doacao',

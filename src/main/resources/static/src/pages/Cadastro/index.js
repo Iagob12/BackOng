@@ -10,6 +10,7 @@ import { authService } from '../../services/api';
 import { oauth2Service } from '../../services/oauth2';
 import { OAUTH2_CONFIG } from '../../config/oauth2.config';
 import { API_CONFIG } from '../../config/api.config';
+import ErrorMessage from '../../components/ErrorMessage';
 
 export default function Cadastro() {
     const navigate = useNavigate();
@@ -20,6 +21,7 @@ export default function Cadastro() {
     });
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ text: '', type: '' });
+    const [errorVisible, setErrorVisible] = useState(false);
 
     const handleChange = (e) => {
         const { name, value } = e.target;
@@ -32,14 +34,17 @@ export default function Cadastro() {
     const validateForm = () => {
         if (!formData.nome.trim()) {
             setMessage({ text: 'Por favor, informe seu nome completo.', type: 'error' });
+            setErrorVisible(true);
             return false;
         }
         if (!formData.email.trim() || !API_CONFIG.VALIDATION.EMAIL_REGEX.test(formData.email)) {
             setMessage({ text: 'Por favor, informe um e-mail válido.', type: 'error' });
+            setErrorVisible(true);
             return false;
         }
         if (!formData.senha.trim() || formData.senha.length < API_CONFIG.VALIDATION.PASSWORD_MIN_LENGTH) {
             setMessage({ text: `A senha deve ter pelo menos ${API_CONFIG.VALIDATION.PASSWORD_MIN_LENGTH} caracteres.`, type: 'error' });
+            setErrorVisible(true);
             return false;
         }
         return true;
@@ -51,19 +56,26 @@ export default function Cadastro() {
 
         setLoading(true);
         setMessage({ text: '', type: '' });
+        setErrorVisible(false);
 
         try {
-            await authService.register(formData);
-            setMessage({ text: 'Cadastro realizado com sucesso! Redirecionando para o login...', type: 'success' });
-            setTimeout(() => {
-                navigate('/login');
-            }, 2000);
+            const result = await authService.register(formData);
+            if (result.success) {
+                setMessage({ text: 'Cadastro realizado com sucesso! Redirecionando para o login...', type: 'success' });
+                setErrorVisible(true);
+                setTimeout(() => {
+                    navigate('/login');
+                }, 2000);
+            } else {
+                throw new Error(result.error || 'Erro ao realizar cadastro');
+            }
         } catch (error) {
             console.error('Erro no cadastro:', error);
             setMessage({ 
-                text: error.response?.data?.message || 'Erro ao realizar cadastro. Tente novamente.', 
+                text: error.message || error.details || 'Erro ao realizar cadastro. Tente novamente.', 
                 type: 'error' 
             });
+            setErrorVisible(true);
         } finally {
             setLoading(false);
         }
@@ -97,11 +109,13 @@ export default function Cadastro() {
                 </div>
                 <div className="cadastro">
                     <h1>Cadastrar-se</h1>
-                    {message.text && (
-                        <div className={`message ${message.type}`}>
-                            {message.text}
-                        </div>
-                    )}
+                    <ErrorMessage 
+                        message={message.text}
+                        type={message.type}
+                        visible={errorVisible}
+                        onClose={() => setErrorVisible(false)}
+                        autoCloseTime={message.type === 'success' ? 5000 : 0}
+                    />
                     <form onSubmit={handleSubmit}>
                         <div className="inputs">
                             <div className="input">

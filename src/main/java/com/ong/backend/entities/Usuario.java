@@ -41,6 +41,12 @@ public class Usuario implements UserDetails{
 	@Column(name = "tipo_cadastro")
 	private TipoCadastro tipoCadastro;
 	
+	@Column(name = "ativo", nullable = false)
+	private boolean ativo = true;
+	
+	@Column(name = "require_password_change")
+	private boolean requirePasswordChange = false;
+	
 	@OneToMany(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
 	@JsonManagedReference(value = "usuario-doacoes")
 	private List<Doacao> doacoes;
@@ -164,6 +170,34 @@ public class Usuario implements UserDetails{
 	 */
 	public boolean isNormalUser() {
 		return tipoCadastro != null && tipoCadastro.isNormal();
+	}
+	
+	/**
+	 * Verifica se o usuário está ativo
+	 */
+	public boolean isAtivo() {
+		return ativo;
+	}
+	
+	/**
+	 * Define se o usuário está ativo
+	 */
+	public void setAtivo(boolean ativo) {
+		this.ativo = ativo;
+	}
+	
+	/**
+	 * Verifica se o usuário precisa trocar a senha
+	 */
+	public boolean isRequirePasswordChange() {
+		return requirePasswordChange;
+	}
+	
+	/**
+	 * Define se o usuário precisa trocar a senha
+	 */
+	public void setRequirePasswordChange(boolean requirePasswordChange) {
+		this.requirePasswordChange = requirePasswordChange;
 	}
 
 	@Override

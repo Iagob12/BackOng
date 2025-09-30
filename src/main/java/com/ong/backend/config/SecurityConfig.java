@@ -74,6 +74,10 @@ public class SecurityConfig {
                 // Rotas públicas da AuthController
                 .requestMatchers(new AntPathRequestMatcher("/auth/register"), new AntPathRequestMatcher("/auth/login")).permitAll()
                 
+                // Rotas para completar cadastro
+                .requestMatchers(new AntPathRequestMatcher("/completar-cadastro/definir-senha")).permitAll()
+                .requestMatchers(new AntPathRequestMatcher("/vincular-conta")).permitAll()
+                
                 // Rotas OAuth2 públicas
                 .requestMatchers(new AntPathRequestMatcher("/oauth2/**"), new AntPathRequestMatcher("/login/oauth2/**")).permitAll()
 

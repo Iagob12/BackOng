@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { authService } from '../../services/api';
+import { completarCadastroService } from '../../services/api';
 import { API_CONFIG } from '../../config/api.config';
+import ErrorMessage from '../../components/ErrorMessage';
 import '../../Styles/Cadastro/style.css';
 import '../../Styles/shared/forms.css';
 import logo from '../../assets/Cadastro/logo.png';
@@ -15,9 +16,11 @@ export default function CompletarCadastro() {
     });
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState({ text: '', type: '' });
+    const [errorVisible, setErrorVisible] = useState(false);
     const [userInfo, setUserInfo] = useState(null);
 
     useEffect(() => {
+        // Verifica se as informações vieram pelo location.state ou pela URL
         if (location.state?.needsPassword) {
             setUserInfo({
                 email: location.state.email,
@@ -25,8 +28,25 @@ export default function CompletarCadastro() {
                 provider: location.state.provider
             });
         } else {
-            // Se não tem as informações necessárias, redireciona para login
-            navigate('/login');
+            // Tenta obter informações da URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const needsPassword = urlParams.get('needsPassword') === 'true';
+            const email = urlParams.get('email');
+            const name = urlParams.get('name');
+            const provider = urlParams.get('provider');
+            
+            if (needsPassword && email && name && provider) {
+                setUserInfo({
+                    email,
+                    name,
+                    provider
+                });
+                // Limpa os parâmetros da URL para segurança
+                window.history.replaceState({}, document.title, window.location.pathname);
+            } else {
+                // Se não tem as informações necessárias, redireciona para login
+                navigate('/login');
+            }
         }
     }, [location.state, navigate]);
 
@@ -44,6 +64,7 @@ export default function CompletarCadastro() {
                 text: `A senha deve ter pelo menos ${API_CONFIG.VALIDATION.PASSWORD_MIN_LENGTH} caracteres.`, 
                 type: 'error' 
             });
+            setErrorVisible(true);
             return false;
         }
         
@@ -52,6 +73,7 @@ export default function CompletarCadastro() {
                 text: 'As senhas não coincidem.', 
                 type: 'error' 
             });
+            setErrorVisible(true);
             return false;
         }
         
@@ -64,46 +86,40 @@ export default function CompletarCadastro() {
 
         setLoading(true);
         setMessage({ text: '', type: '' });
+        setErrorVisible(false);
 
         try {
-            // Chama a API para definir a senha
-            const response = await fetch(`${API_CONFIG.BASE_URL}/completar-cadastro/definir-senha`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${localStorage.getItem(API_CONFIG.AUTH.TOKEN_KEY)}`
-                },
-                body: JSON.stringify({
-                    email: userInfo.email,
-                    senha: formData.senha
-                })
-            });
+            // Chama a API para definir a senha usando o serviço
+            const result = await completarCadastroService.definirSenha(
+                userInfo.email,
+                formData.senha
+            );
 
-            const data = await response.json();
-
-            if (response.ok && data.success) {
+            if (result.success) {
                 setMessage({ 
                     text: 'Senha definida com sucesso! Redirecionando...', 
                     type: 'success' 
                 });
+                setErrorVisible(true);
                 
                 // Atualiza o token se necessário
-                if (data.usuario) {
-                    localStorage.setItem('userNome', data.usuario.nome);
+                if (result.usuario) {
+                    localStorage.setItem('userNome', result.usuario.nome);
                 }
                 
                 setTimeout(() => {
                     navigate('/inicial');
                 }, 2000);
             } else {
-                throw new Error(data.error || 'Erro ao definir senha');
+                throw new Error(result.error || 'Erro ao definir senha');
             }
         } catch (error) {
             console.error('Erro ao definir senha:', error);
             setMessage({ 
-                text: error.message || 'Erro ao definir senha. Tente novamente.', 
+                text: error.message || error.details || 'Erro ao definir senha. Tente novamente.', 
                 type: 'error' 
             });
+            setErrorVisible(true);
         } finally {
             setLoading(false);
         }
@@ -135,11 +151,13 @@ export default function CompletarCadastro() {
                         Para completar seu cadastro via {userInfo.provider}, defina uma senha:
                     </p>
                     
-                    {message.text && (
-                        <div className={`message ${message.type}`}>
-                            {message.text}
-                        </div>
-                    )}
+                    <ErrorMessage 
+                        message={message.text}
+                        type={message.type}
+                        visible={errorVisible}
+                        onClose={() => setErrorVisible(false)}
+                        autoCloseTime={message.type === 'success' ? 5000 : 0}
+                    />
                     
                     <form onSubmit={handleSubmit}>
                         <div className="inputs">

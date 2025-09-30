@@ -30,7 +30,7 @@ public class SecurityEnhancementConfig {
                 )
                 // Política de segurança de conteúdo
                 .contentSecurityPolicy(csp -> csp
-                    .policyDirectives("default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline';")
+                    .policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; connect-src 'self' https:;")
                 )
             )
             // Configuração de sessão - mantendo STATELESS conforme SecurityConfig

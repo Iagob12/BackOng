@@ -8,6 +8,7 @@ import org.springframework.validation.Validator;
 
 import com.ong.backend.dto.UsuarioDTO;
 import com.ong.backend.utils.SecurityUtils;
+import com.ong.backend.utils.ValidationUtils;
 
 /**
  * Validador personalizado para usuários
@@ -29,43 +30,40 @@ public class UsuarioValidator implements Validator {
         logger.debug("Validando usuário: {}", usuario.getEmail());
         
         // Validação do nome
-        if (usuario.getNome() != null) {
-            if (usuario.getNome().trim().isEmpty()) {
-                errors.rejectValue("nome", "usuario.nome.required", "Nome é obrigatório");
-            } else if (usuario.getNome().length() < 3) {
-                errors.rejectValue("nome", "usuario.nome.tooShort", "Nome deve ter pelo menos 3 caracteres");
-            } else if (usuario.getNome().length() > 100) {
-                errors.rejectValue("nome", "usuario.nome.tooLong", "Nome deve ter no máximo 100 caracteres");
-            } else if (!SecurityUtils.isValidName(usuario.getNome())) {
+        if (ValidationUtils.validateRequiredField(usuario.getNome(), "nome", errors, 
+                "usuario.nome.required", "Nome é obrigatório")) {
+            ValidationUtils.validateMinLength(usuario.getNome(), 3, "nome", errors, 
+                    "usuario.nome.tooShort", "Nome deve ter pelo menos 3 caracteres");
+            ValidationUtils.validateMaxLength(usuario.getNome(), 100, "nome", errors, 
+                    "usuario.nome.tooLong", "Nome deve ter no máximo 100 caracteres");
+            
+            if (!SecurityUtils.isValidName(usuario.getNome())) {
                 errors.rejectValue("nome", "usuario.nome.invalid", 
                         "Nome deve conter apenas letras, espaços e caracteres especiais limitados");
             }
-        } else {
-            errors.rejectValue("nome", "usuario.nome.required", "Nome é obrigatório");
         }
         
         // Validação do email
-        if (usuario.getEmail() != null) {
-            if (usuario.getEmail().trim().isEmpty()) {
-                errors.rejectValue("email", "usuario.email.required", "Email é obrigatório");
-            } else if (!SecurityUtils.isValidEmail(usuario.getEmail())) {
+        if (ValidationUtils.validateRequiredField(usuario.getEmail(), "email", errors, 
+                "usuario.email.required", "Email é obrigatório")) {
+            if (!SecurityUtils.isValidEmail(usuario.getEmail())) {
                 errors.rejectValue("email", "usuario.email.invalid", "Email inválido");
             }
-        } else {
-            errors.rejectValue("email", "usuario.email.required", "Email é obrigatório");
         }
         
         // Validação da senha (apenas para novos usuários ou alteração de senha)
         if (usuario.getId() == null || usuario.getSenha() != null) {
-            if (usuario.getSenha() == null || usuario.getSenha().trim().isEmpty()) {
-                errors.rejectValue("senha", "usuario.senha.required", "Senha é obrigatória");
-            } else if (usuario.getSenha().length() < 6) {
-                errors.rejectValue("senha", "usuario.senha.tooShort", "Senha deve ter pelo menos 6 caracteres");
-            } else if (usuario.getSenha().length() > 100) {
-                errors.rejectValue("senha", "usuario.senha.tooLong", "Senha deve ter no máximo 100 caracteres");
-            } else if (!SecurityUtils.isStrongPassword(usuario.getSenha())) {
-                errors.rejectValue("senha", "usuario.senha.weak", 
-                        "A senha deve conter pelo menos uma letra maiúscula, uma letra minúscula, um número e um caractere especial");
+            if (ValidationUtils.validateRequiredField(usuario.getSenha(), "senha", errors, 
+                    "usuario.senha.required", "Senha é obrigatória")) {
+                ValidationUtils.validateMinLength(usuario.getSenha(), 6, "senha", errors, 
+                        "usuario.senha.tooShort", "Senha deve ter pelo menos 6 caracteres");
+                ValidationUtils.validateMaxLength(usuario.getSenha(), 100, "senha", errors, 
+                        "usuario.senha.tooLong", "Senha deve ter no máximo 100 caracteres");
+                
+                if (!SecurityUtils.isStrongPassword(usuario.getSenha())) {
+                    errors.rejectValue("senha", "usuario.senha.weak", 
+                            "A senha deve conter pelo menos uma letra maiúscula, uma letra minúscula, um número e um caractere especial");
+                }
             }
         }
         

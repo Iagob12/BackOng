@@ -79,16 +79,29 @@ public class OAuth2AuthenticationSuccessHandler extends SimpleUrlAuthenticationS
                 );
                 
                 // Constrói a URL de redirecionamento com parâmetros diretos
-                String targetUrl = UriComponentsBuilder.fromUriString(frontendUrl)
-                    .path("/oauth2-callback")
-                    .queryParam("success", "true")
-                    .queryParam("token", token)
-                    .queryParam("email", customUser.getEmail())
-                    .queryParam("name", customUser.getName())
-                    .queryParam("provider", customUser.getProvider())
-                    .queryParam("needsPassword", customUser.getUserInfo().isNeedsPassword())
-                    .queryParam("accountLinked", customUser.getUserInfo().isAccountLinked())
-                    .build().toUriString();
+                String targetUrl;
+                
+                // Se o usuário precisa definir senha, redireciona para a página de completar cadastro
+                if (customUser.getUserInfo().isNeedsPassword()) {
+                    targetUrl = UriComponentsBuilder.fromUriString(frontendUrl)
+                        .path("/completar-cadastro")
+                        .queryParam("token", token)
+                        .queryParam("email", customUser.getEmail())
+                        .queryParam("name", customUser.getName())
+                        .queryParam("provider", customUser.getProvider())
+                        .build().toUriString();
+                } else {
+                    targetUrl = UriComponentsBuilder.fromUriString(frontendUrl)
+                        .path("/oauth2-callback")
+                        .queryParam("success", "true")
+                        .queryParam("token", token)
+                        .queryParam("email", customUser.getEmail())
+                        .queryParam("name", customUser.getName())
+                        .queryParam("provider", customUser.getProvider())
+                        .queryParam("needsPassword", customUser.getUserInfo().isNeedsPassword())
+                        .queryParam("accountLinked", customUser.getUserInfo().isAccountLinked())
+                        .build().toUriString();
+                }
                 
                 logger.info("🔄 Redirecionando para: {}", targetUrl);
                 

@@ -93,6 +93,9 @@ public class OAuth2Service {
                     userInfo.setId(newUser.getId().toString());
                     userInfo.setNeedsPassword(true); // Usuário social sempre precisa definir senha
                     userInfo.setAccountLinked(false); // Nova conta
+                    
+                    // Garantir que o usuário não possa fazer login sem definir senha
+                    newUser.setRequirePasswordChange(true);
                     logger.info("✅ NOVO USUÁRIO OAUTH2 CRIADO COM SUCESSO: ID={}, Nome='{}', Email='{}', Role='{}', Tipo='{}'", 
                         newUser.getId(), newUser.getNome(), newUser.getEmail(), newUser.getRole(), newUser.getTipoCadastro());
                     
@@ -268,8 +271,14 @@ public class OAuth2Service {
                 tipoCadastro
             );
             
+            // Marca que o usuário precisa definir senha
+            newUser.setRequirePasswordChange(true);
+            
             logger.info("💾 Salvando usuário no banco de dados...");
             Usuario savedUser = usuarioRepository.save(newUser);
+            
+            // Configura o userInfo para indicar que precisa definir senha
+            userInfo.setNeedsPassword(true);
             
             logger.info("✅ Usuário salvo com sucesso no banco: ID={}", savedUser.getId());
             

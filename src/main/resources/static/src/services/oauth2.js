@@ -32,9 +32,10 @@ export const oauth2Service = {
         const email = urlParams.get('email');
         const name = urlParams.get('name');
         const provider = urlParams.get('provider');
+        const needsPassword = urlParams.get('needsPassword') === 'true';
 
         if (success === 'true' && token) {
-            console.log('OAuth2 login bem-sucedido:', { email, name, provider });
+            console.log('OAuth2 login bem-sucedido:', { email, name, provider, needsPassword });
             
             // Salva as informações do usuário no localStorage
             localStorage.setItem(API_CONFIG.AUTH.TOKEN_KEY, token);
@@ -46,10 +47,19 @@ export const oauth2Service = {
             // Limpa os parâmetros da URL
             window.history.replaceState({}, document.title, window.location.pathname);
 
-            // Redireciona para a página inicial
-            window.location.href = OAUTH2_CONFIG.REDIRECT_AFTER_SUCCESS;
+            // Se o usuário precisa definir senha, redireciona para a página de completar cadastro
+            if (needsPassword) {
+                // Redireciona para a página de completar cadastro com as informações necessárias
+                window.location.href = '/completar-cadastro?email=' + encodeURIComponent(email) + 
+                    '&name=' + encodeURIComponent(name) + 
+                    '&provider=' + encodeURIComponent(provider) +
+                    '&needsPassword=true';
+            } else {
+                // Redireciona para a página inicial
+                window.location.href = OAUTH2_CONFIG.REDIRECT_AFTER_SUCCESS;
+            }
             
-            return { success: true, user: { email, name, provider } };
+            return { success: true, user: { email, name, provider, needsPassword } };
         } else {
             const error = urlParams.get('error');
             console.error('Erro no login OAuth2:', error);

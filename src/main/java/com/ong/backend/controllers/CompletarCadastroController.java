@@ -69,8 +69,9 @@ public class CompletarCadastroController {
                     .body(createErrorResponse("Este usuário já possui uma senha definida"));
             }
 
-            // Define a nova senha
+            // Define a nova senha e marca que o usuário não precisa mais trocar a senha
             usuario.setSenha(passwordEncoder.encode(dto.getSenha()));
+            usuario.setRequirePasswordChange(false);
             
             // Salva no banco
             Usuario savedUser = usuarioRepository.save(usuario);

@@ -74,6 +74,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
                uri.contains("/auth") || 
                uri.contains("/senha") || 
                uri.contains("/cadastro") || 
-               uri.contains("/admin");
+               uri.contains("/admin") ||
+               uri.contains("/oauth2") ||
+               uri.contains("/completar-cadastro") ||
+               uri.contains("/vincular-conta");
     }
 }

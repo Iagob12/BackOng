@@ -32,7 +32,32 @@ const apiRequest = async (endpoint, options = {}) => {
         return response.data;
     } catch (error) {
         console.error('Erro na requisição:', error);
-        throw new Error(getErrorMessage(error));
+        
+        // Extrair mensagem de erro detalhada da resposta
+        let errorMessage = getErrorMessage(error);
+        let errorDetails = {};
+        
+        // Verificar se há dados detalhados na resposta
+        if (error.response && error.response.data) {
+            // Verificar diferentes formatos de resposta de erro
+            if (error.response.data.error) {
+                errorMessage = error.response.data.error;
+                errorDetails = error.response.data;
+            } else if (error.response.data.message) {
+                errorMessage = error.response.data.message;
+                errorDetails = error.response.data;
+            } else if (typeof error.response.data === 'string') {
+                errorMessage = error.response.data;
+            }
+        }
+        
+        // Criar um objeto de erro com mais informações
+        const enhancedError = new Error(errorMessage);
+        enhancedError.details = errorDetails;
+        enhancedError.status = error.response ? error.response.status : null;
+        enhancedError.originalError = error;
+        
+        throw enhancedError;
     }
 };
 
@@ -40,30 +65,51 @@ const apiRequest = async (endpoint, options = {}) => {
 export const authService = {
     // Cadastro de usuário
     register: async (userData) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.AUTH.REGISTER, {
-            method: 'POST',
-            data: userData
-        });
+        try {
+            const response = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.REGISTER, {
+                method: 'POST',
+                data: userData
+            });
+            return { success: true, data: response };
+        } catch (error) {
+            // Retornar objeto com informações do erro para exibição na interface
+            return { 
+                success: false, 
+                error: error.message,
+                details: error.details || {},
+                status: error.status
+            };
+        }
     },
 
     // Login
     login: async (credentials) => {
-        const response = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.LOGIN, {
-            method: 'POST',
-            data: credentials
-        });
-        
-        if (response.token) {
-            localStorage.setItem(API_CONFIG.AUTH.TOKEN_KEY, response.token);
-            localStorage.setItem(API_CONFIG.AUTH.USER_EMAIL_KEY, response.email);
-            localStorage.setItem(API_CONFIG.AUTH.USER_ROLE_KEY, response.role);
-            // Armazenar também o nome se disponível
-            if (response.nome) {
-                localStorage.setItem('userNome', response.nome);
+        try {
+            const response = await apiRequest(API_CONFIG.ENDPOINTS.AUTH.LOGIN, {
+                method: 'POST',
+                data: credentials
+            });
+            
+            if (response.token) {
+                localStorage.setItem(API_CONFIG.AUTH.TOKEN_KEY, response.token);
+                localStorage.setItem(API_CONFIG.AUTH.USER_EMAIL_KEY, response.email);
+                localStorage.setItem(API_CONFIG.AUTH.USER_ROLE_KEY, response.role);
+                // Armazenar também o nome se disponível
+                if (response.nome) {
+                    localStorage.setItem('userNome', response.nome);
+                }
             }
+            
+            return { success: true, data: response };
+        } catch (error) {
+            // Retornar objeto com informações do erro para exibição na interface
+            return { 
+                success: false, 
+                error: error.message,
+                details: error.details || {},
+                status: error.status
+            };
         }
-        
-        return response;
     },
 
     // Logout
@@ -139,7 +185,7 @@ export const eventoService = {
 
     // Criar evento
     create: async (eventoData) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.EVENTO.BASE, {
+        return apiRequest(API_CONFIG.ENDPOINTS.EVENTO.CRIAR, {
             method: 'POST',
             data: eventoData
         });
@@ -158,6 +204,150 @@ export const eventoService = {
         return apiRequest(API_CONFIG.ENDPOINTS.EVENTO.DELETAR(id), {
             method: 'DELETE'
         });
+    }
+};
+
+// Serviços de Comentário
+export const comentarioService = {
+    // Listar todos os comentários
+    getAll: async () => {
+        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.LISTAR);
+    },
+
+    // Listar comentários por blog
+    getByBlog: async (idBlog) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.LISTAR_POR_BLOG(idBlog));
+    },
+
+    // Criar comentário
+    create: async (comentarioData) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.COMENTAR, {
+            method: 'POST',
+            data: comentarioData
+        });
+    },
+
+    // Editar comentário
+    update: async (comentarioData) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.EDITAR, {
+            method: 'PUT',
+            data: comentarioData
+        });
+    },
+
+    // Excluir comentário
+    delete: async (id) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.EXCLUIR(id), {
+            method: 'DELETE'
+        });
+    }
+};
+
+// Serviços de Voluntário
+export const voluntarioService = {
+    // Cadastrar voluntário
+    create: async (voluntarioData) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.VOLUNTARIO.CADASTRAR, {
+            method: 'POST',
+            data: voluntarioData
+        });
+    },
+
+    // Listar todos os voluntários
+    getAll: async () => {
+        return apiRequest(API_CONFIG.ENDPOINTS.VOLUNTARIO.LISTAR);
+    },
+
+    // Listar voluntários aprovados
+    getApproved: async () => {
+        return apiRequest(API_CONFIG.ENDPOINTS.VOLUNTARIO.LISTAR_APROVADOS);
+    },
+
+    // Aprovar voluntário
+    approve: async (id) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.VOLUNTARIO.APROVAR(id), {
+            method: 'PUT'
+        });
+    },
+
+    // Negar voluntário
+    deny: async (id) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.VOLUNTARIO.NEGAR(id), {
+            method: 'PUT'
+        });
+    }
+};
+
+// Serviços de Pagamento
+export const pagamentoService = {
+    // Realizar pagamento
+    pay: async (pagamentoData) => {
+        return apiRequest(API_CONFIG.ENDPOINTS.PAGAMENTO.PAGAR, {
+            method: 'POST',
+            data: pagamentoData
+        });
+    },
+
+    // Listar pagamentos
+    getAll: async () => {
+        return apiRequest(API_CONFIG.ENDPOINTS.PAGAMENTO.LISTAR);
+    }
+};
+
+// Serviços de Completar Cadastro
+export const completarCadastroService = {
+    // Definir senha para usuário social
+    definirSenha: async (email, senha) => {
+        try {
+            const response = await apiRequest(API_CONFIG.ENDPOINTS.COMPLETAR_CADASTRO.DEFINIR_SENHA, {
+                method: 'POST',
+                data: { email, senha, confirmarSenha: senha }
+            });
+            return { success: true, ...response };
+        } catch (error) {
+            return { 
+                success: false, 
+                error: error.message,
+                details: error.details || {},
+                status: error.status
+            };
+        }
+    }
+};
+
+// Serviço para vincular conta
+export const vincularContaService = {
+    vincular: async (email, senha, socialEmail, provider) => {
+        try {
+            const response = await apiRequest(API_CONFIG.ENDPOINTS.VINCULAR_CONTA.VINCULAR, {
+                method: 'POST',
+                data: { email, senha, socialEmail, provider }
+            });
+            return { success: true, ...response };
+        } catch (error) {
+            return { 
+                success: false, 
+                error: error.message,
+                details: error.details || {},
+                status: error.status
+            };
+        }
+    },
+    verificarVinculacao: async (socialEmail) => {
+        try {
+            const response = await apiRequest(API_CONFIG.ENDPOINTS.VINCULAR_CONTA.VERIFICAR, {
+                method: 'POST',
+                data: { socialEmail }
+            });
+            return { success: true, ...response };
+        } catch (error) {
+            return { 
+                success: false, 
+                error: error.message,
+                details: error.details || {},
+                status: error.status
+            };
+        }
     }
 };
 
@@ -312,57 +502,11 @@ export const participacaoEventoService = {
     }
 };
 
-// Serviços de Pagamento
-export const pagamentoService = {
-    // Processar pagamento
-    processar: async (pagamentoData) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.PAGAMENTO.PROCESSAR, {
-            method: 'POST',
-            data: pagamentoData
-        });
-    },
 
-    // Listar todos os pagamentos
-    getAll: async () => {
-        return apiRequest(API_CONFIG.ENDPOINTS.PAGAMENTO.LISTAR);
-    },
 
-    // Buscar pagamento por ID
-    getById: async (id) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.PAGAMENTO.BUSCAR(id));
-    }
-};
+// Serviços de Pagamento já declarados anteriormente
 
-// Serviços de Comentário
-export const comentarioService = {
-    // Criar comentário
-    create: async (comentarioData) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.CRIAR, {
-            method: 'POST',
-            data: comentarioData
-        });
-    },
-
-    // Listar todos os comentários
-    getAll: async () => {
-        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.LISTAR);
-    },
-
-    // Atualizar comentário
-    update: async (id, comentarioData) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.ATUALIZAR(id), {
-            method: 'PUT',
-            data: comentarioData
-        });
-    },
-
-    // Deletar comentário
-    delete: async (id) => {
-        return apiRequest(API_CONFIG.ENDPOINTS.COMENTARIO.DELETAR(id), {
-            method: 'DELETE'
-        });
-    }
-};
+// Serviços de Comentário já declarados anteriormente
 
 export default {
     authService,
@@ -374,5 +518,6 @@ export default {
     inscricaoService,
     participacaoEventoService,
     pagamentoService,
-    comentarioService
+    comentarioService,
+    completarCadastroService
 };

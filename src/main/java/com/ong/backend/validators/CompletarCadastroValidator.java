@@ -29,27 +29,30 @@ public class CompletarCadastroValidator implements Validator {
         logger.debug("Validando completar cadastro para: {}", cadastro.getEmail());
         
         // Validação do email
-        if (cadastro.getEmail() == null || cadastro.getEmail().trim().isEmpty()) {
-            errors.rejectValue("email", "cadastro.email.required", "Email é obrigatório");
-        } else if (!SecurityUtils.isValidEmail(cadastro.getEmail())) {
-            errors.rejectValue("email", "cadastro.email.invalid", "Email inválido");
+        if (ValidationUtils.validateRequiredField(cadastro.getEmail(), "email", errors, 
+                "cadastro.email.required", "Email é obrigatório")) {
+            if (!SecurityUtils.isValidEmail(cadastro.getEmail())) {
+                errors.rejectValue("email", "cadastro.email.invalid", "Email inválido");
+            }
         }
         
         // Validação da senha
-        if (cadastro.getSenha() == null || cadastro.getSenha().trim().isEmpty()) {
-            errors.rejectValue("senha", "cadastro.senha.required", "Senha é obrigatória");
-        } else if (cadastro.getSenha().length() < 6) {
-            errors.rejectValue("senha", "cadastro.senha.tooShort", "Senha deve ter pelo menos 6 caracteres");
-        } else if (!SecurityUtils.isStrongPassword(cadastro.getSenha())) {
-            errors.rejectValue("senha", "cadastro.senha.weak", 
-                    "A senha deve conter pelo menos uma letra maiúscula, uma letra minúscula, um número e um caractere especial");
+        if (ValidationUtils.validateRequiredField(cadastro.getSenha(), "senha", errors, 
+                "cadastro.senha.required", "Senha é obrigatória")) {
+            ValidationUtils.validateMinLength(cadastro.getSenha(), 6, "senha", errors, 
+                    "cadastro.senha.tooShort", "Senha deve ter pelo menos 6 caracteres");
+            
+            if (!SecurityUtils.isStrongPassword(cadastro.getSenha())) {
+                errors.rejectValue("senha", "cadastro.senha.weak", 
+                        "A senha deve conter pelo menos uma letra maiúscula, uma letra minúscula, um número e um caractere especial");
+            }
         }
         
         // Validação da confirmação de senha
-        if (cadastro.getConfirmarSenha() == null || cadastro.getConfirmarSenha().trim().isEmpty()) {
-            errors.rejectValue("confirmarSenha", "cadastro.confirmarSenha.required", "Confirmação de senha é obrigatória");
-        } else if (!cadastro.getSenha().equals(cadastro.getConfirmarSenha())) {
-            errors.rejectValue("confirmarSenha", "cadastro.confirmarSenha.mismatch", "As senhas não conferem");
+        if (ValidationUtils.validateRequiredField(cadastro.getConfirmarSenha(), "confirmarSenha", errors, 
+                "cadastro.confirmarSenha.required", "Confirmação de senha é obrigatória")) {
+            ValidationUtils.validateFieldsMatch(cadastro.getSenha(), cadastro.getConfirmarSenha(), 
+                    "confirmarSenha", errors, "cadastro.confirmarSenha.mismatch", "As senhas não conferem");
         }
         
         logger.debug("Validação de completar cadastro concluída. Erros: {}", errors.hasErrors());
